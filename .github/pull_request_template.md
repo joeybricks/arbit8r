@@ -1,6 +1,6 @@
 ## What
 
-<!-- What does this PR change, and which milestone in PLAN.md is it part of? -->
+<!-- What does this PR change, and which milestone is it part of? -->
 
 ## How to try it
 
@@ -9,4 +9,3 @@
 ## Checklist
 
 - [ ] CI passes
-- [ ] PLAN.md updated if the plan changed

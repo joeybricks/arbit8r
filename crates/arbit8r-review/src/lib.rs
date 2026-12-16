@@ -1,6 +1,6 @@
 //! Review engine for arbit8r: judge prompts, verdict parsing and aggregation.
 //!
-//! Placeholder crate: functionality arrives in a later milestone (see PLAN.md).
+//! Placeholder crate: functionality arrives in a later milestone.
 
 /// Name of this crate, used to check the workspace wiring in tests.
 pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");

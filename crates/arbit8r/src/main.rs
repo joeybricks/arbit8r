@@ -9,10 +9,7 @@ struct Cli {}
 
 fn main() {
     let _cli = Cli::parse();
-    println!(
-        "arbit8r {}: nothing to do yet, see PLAN.md",
-        env!("CARGO_PKG_VERSION")
-    );
+    println!("arbit8r {}: nothing to do yet", env!("CARGO_PKG_VERSION"));
 }
 
 #[cfg(test)]
