@@ -19,3 +19,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 All changes go through pull requests into `master`. CI must pass before merging: formatting, Clippy, tests on Linux, the minimum Rust version, docs, and a dependency licence and security audit (`cargo-deny`). macOS tests run after each merge to `master`.
+
+### PR explainer
+
+Every PR also gets a comment from Claude explaining what it does, what changed, and linking straight to the lines worth reading, so PRs are easy to review on a phone. It is updated on every push and never blocks a merge. It needs a `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) or `ANTHROPIC_API_KEY` repository secret; without one it skips itself.

@@ -1,0 +1,149 @@
+name: PR explainer
+
+# Asks Claude to explain each PR in a phone-friendly comment: what it does,
+# what changed, and links straight to the lines worth reading. The comment is
+# updated in place on every push, so there is only ever one per PR.
+#
+# Needs ONE of these repository secrets (Settings > Secrets and variables >
+# Actions). Without either, the job skips itself and does not fail.
+#   CLAUDE_CODE_OAUTH_TOKEN  from `claude setup-token` (uses your Claude plan)
+#   ANTHROPIC_API_KEY        from console.anthropic.com (pay per use)
+#
+# Not part of "CI success", so it never blocks a merge.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to explain
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: pr-explainer-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  explain:
+    name: Explain this PR
+    # Skip drafts, and Dependabot (it gets no secrets).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.draft == false &&
+       github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+      MARKER: "<!-- arbit8r-pr-explainer -->"
+      OUT_FILE: .pr-explainer.md
+    steps:
+      - name: Check a Claude credential is configured
+        id: auth
+        env:
+          HAS_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          if [ "$HAS_OAUTH" = "true" ] || [ "$HAS_KEY" = "true" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY secret set, skipping the PR explainer."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Look up the PR head commit
+        if: steps.auth.outputs.ok == 'true'
+        id: pr
+        run: |
+          echo "sha=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid -q .headRefOid)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.auth.outputs.ok == 'true'
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Ask Claude to explain the PR
+        if: steps.auth.outputs.ok == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 25
+            --allowedTools "Read,Glob,Grep,Write,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
+          prompt: |
+            You are explaining pull request #${{ env.PR_NUMBER }} in ${{ github.repository }}
+            to its owner, who reviews PRs on a phone and cannot easily browse the code.
+            The PR's head commit is ${{ steps.pr.outputs.sha }} and is checked out here.
+
+            Gather context with `gh pr view ${{ env.PR_NUMBER }}`, `gh pr diff ${{ env.PR_NUMBER }}`,
+            and by reading the changed files. Do not post anything to GitHub yourself.
+
+            Write your explanation, in GitHub Markdown, to the file `${{ env.OUT_FILE }}`
+            in the current directory. Use exactly these sections:
+
+            ## 🧭 In one line
+            What this PR does and why, in one plain sentence.
+
+            ## What changed
+            Group the changes by purpose, not by file. For each group, one or two
+            sentences, then the files involved as links.
+
+            ## Where to look
+            The 3 to 6 places most worth reading, most important first. Each item is a
+            link to the exact lines plus one sentence on what to check there.
+
+            ## Risks and things to check
+            Anything that could break, surprise, or deserves a second look: behaviour
+            changes, missing tests, security, config or CI changes. Say "Nothing
+            notable" if that is true. Do not invent problems.
+
+            ## How to try it
+            Commands or steps, if any apply.
+
+            Rules:
+            - Link every file and line reference using this exact form, so it opens on
+              the right commit:
+              https://github.com/${{ github.repository }}/blob/${{ steps.pr.outputs.sha }}/PATH#L10-L20
+            - Use line numbers from the checked-out files, not from the diff hunks.
+            - Keep it short and skimmable on a phone: under about 400 words, short
+              bullets, no tables, no long code blocks (a few lines at most).
+            - Write for someone who knows the project but has not read this diff.
+
+      - name: Post or update the explainer comment
+        if: steps.auth.outputs.ok == 'true'
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          if [ ! -s "$OUT_FILE" ]; then
+            echo "::error::Claude did not write $OUT_FILE"
+            exit 1
+          fi
+          {
+            echo "$MARKER"
+            cat "$OUT_FILE"
+            echo
+            echo "---"
+            echo "<sub>🤖 Explained by Claude for commit ${SHA:0:7}. Updated on every push.</sub>"
+          } > body.md
+
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id" | head -n1)
+
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@body.md > /dev/null
+            echo "Updated comment $existing"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@body.md > /dev/null
+            echo "Created comment"
+          fi
