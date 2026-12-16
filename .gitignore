@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+.env
+.env.*
+*.local.toml
+.DS_Store
