@@ -2,6 +2,20 @@
 
 A terminal app (TUI) that asks one or more LLMs, via [OpenRouter](https://openrouter.ai), to judge a code change against its description. Each model returns a pass/fail verdict with findings, and arbit8r reports them back to you in the TUI or as comments on a GitHub pull request.
 
-Status: planning. See [PLAN.md](PLAN.md).
+Status: early development. Nothing usable yet.
 
 Licensed under the [MIT licence](LICENSE).
+
+## Development
+
+Requires Rust 1.85 or newer.
+
+```sh
+cargo build                 # build everything
+cargo run -p arbit8r -- --version
+cargo test --workspace      # run all tests
+cargo fmt --all             # format
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+All changes go through pull requests into `master`. CI must pass before merging: formatting, Clippy, tests on Linux, the minimum Rust version, docs, and a dependency licence and security audit (`cargo-deny`). macOS tests run after each merge to `master`.

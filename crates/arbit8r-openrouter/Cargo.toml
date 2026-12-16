@@ -1,0 +1,14 @@
+[package]
+name = "arbit8r-openrouter"
+description = "OpenRouter client for arbit8r: chat completions, streaming, cost tracking."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
