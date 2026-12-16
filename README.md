@@ -18,4 +18,4 @@ cargo fmt --all             # format
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-All changes go through pull requests into `master`. CI must pass before merging: formatting, Clippy, tests on Linux and macOS, the minimum Rust version, docs, and a dependency licence and security audit (`cargo-deny`).
+All changes go through pull requests into `master`. CI must pass before merging: formatting, Clippy, tests on Linux (macOS too, but not blocking), the minimum Rust version, docs, and a dependency licence and security audit (`cargo-deny`).
