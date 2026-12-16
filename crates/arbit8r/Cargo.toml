@@ -1,0 +1,15 @@
+[package]
+name = "arbit8r"
+description = "A TUI that has LLM judges review code changes against their description."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+clap.workspace = true
+
+[lints]
+workspace = true

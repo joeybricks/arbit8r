@@ -5,3 +5,17 @@ A terminal app (TUI) that asks one or more LLMs, via [OpenRouter](https://openro
 Status: planning. See [PLAN.md](PLAN.md).
 
 Licensed under the [MIT licence](LICENSE).
+
+## Development
+
+Requires Rust 1.85 or newer.
+
+```sh
+cargo build                 # build everything
+cargo run -p arbit8r -- --version
+cargo test --workspace      # run all tests
+cargo fmt --all             # format
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+All changes go through pull requests into `master`. CI must pass before merging: formatting, Clippy, tests on Linux and macOS, the minimum Rust version, docs, and a dependency licence and security audit (`cargo-deny`).
