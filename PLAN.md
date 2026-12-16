@@ -103,7 +103,8 @@ Slash commands (first set):
 | `/rule <name>` | set the scoring rule |
 | `/mode tui\|pr` | report in the TUI, or post to the PR |
 | `/config` | open the settings screen (models, keys, defaults) |
-| `/cost` | show token use and spend for this session |
+| `/cost` | show token use and spend for this session and today |
+| `/limits` | show or change spending limits for this session |
 | `/help`, `/quit` | |
 
 Anything that is not a slash command is a follow-up question, which goes to the judges with the review so far as context.
@@ -122,7 +123,13 @@ One file, `~/.config/arbit8r/config.toml`, with an optional `.arbit8r.toml` in a
 ```toml
 default_mode = "tui"          # or "pr"
 scoring_rule = "unanimous"
-max_cost_per_review_usd = 0.50
+
+[limits]                      # see section 5
+per_review_usd = 0.50
+per_session_usd = 2.00
+daily_usd = 5.00
+monthly_usd = 20.00
+on_limit = "block"            # or "ask" to confirm before going over
 
 [openrouter]
 api_key_env = "OPENROUTER_API_KEY"   # read the key from this env var...
@@ -148,7 +155,30 @@ thorough = ["cheap", "strong"]
 
 API keys never go in the config file. They come from an environment variable or the OS keychain (the `keyring` crate). The model ids above are examples; `/config` will offer the live list from OpenRouter's models endpoint.
 
-## 5. Docker: why and when
+## 5. Spending limits
+
+Every API call costs money, so arbit8r enforces limits from the first model call (M3) onward.
+
+**Limits you can set** (in `[limits]`, all in US dollars, any can be left out):
+
+| Limit | Caps |
+|---|---|
+| `per_review_usd` | one review across all its judges |
+| `per_session_usd` | one TUI session or headless run |
+| `daily_usd` / `monthly_usd` | rolling totals across all runs |
+| `max_output_tokens` (per model) | how long any one reply can get |
+
+**How they are enforced**
+
+1. **Before a call**: arbit8r estimates the cost from the prompt's token count and the model's price (from OpenRouter's models endpoint), assuming the maximum output. If that would break a limit, it blocks the call, or asks you first when `on_limit = "ask"`.
+2. **During a call**: streamed replies are counted as they arrive and cut off if they hit the limit.
+3. **After a call**: the real cost OpenRouter reports is written to a local spend ledger (`~/.local/share/arbit8r/spend.jsonl`), which the daily and monthly totals are read from.
+
+**In the TUI**: the status line shows spend for the session and today against your limits, and turns amber at 80%. `/cost` shows the breakdown by model, and `/limits` shows or changes the limits for the session.
+
+**A second safety net**: OpenRouter lets you set a credit limit on the API key itself. arbit8r's own limits are the first line, and we recommend a key limit as a backstop. `arbit8r config check` shows the key's remaining credit.
+
+## 6. Docker: why and when
 
 Docker is not for deploying arbit8r. It is a safe box for **running untrusted code**.
 
@@ -156,7 +186,7 @@ Judges that only read the diff do not run anything, so the first milestones do n
 
 So Docker is an optional, later milestone (M7), behind a `--run-tests` flag, using the `bollard` crate to drive Docker.
 
-## 6. Architecture
+## 7. Architecture
 
 One Cargo workspace, split into crates so each piece can be built and tested on its own:
 
@@ -183,7 +213,7 @@ Main dependencies (current stable versions at time of writing):
 - `thiserror` / `anyhow`, `tracing`: errors and logging
 - Tests: `wiremock` to fake OpenRouter and GitHub, `insta` for snapshot tests of prompts and TUI frames
 
-## 7. Ways of working
+## 8. Ways of working
 
 - `main` is protected: no direct pushes, every change lands through a PR.
 - Branches are named `<type>/<short-topic>`, such as `feat/openrouter-client` or `docs/plan`.
@@ -192,7 +222,7 @@ Main dependencies (current stable versions at time of writing):
 - Tests never call real APIs. Real-model runs are manual and use cheap models.
 - Once M5 works, arbit8r reviews its own PRs, alongside your own review.
 
-## 8. Milestones, as a series of PRs
+## 9. Milestones, as a series of PRs
 
 Each milestone is one PR (occasionally two). The first working model review lands at M5.
 
@@ -200,15 +230,15 @@ Each milestone is one PR (occasionally two). The first working model review land
 |---|---|---|
 | M0 | **This plan** + README, licence | read and agree the plan |
 | M1 | **Workspace skeleton + CI**: Cargo workspace, empty crates, `arbit8r --version`, GitHub Actions | see CI pass on a PR |
-| M2 | **Config**: config file, model list, model sets, keys from env or keychain, `arbit8r config check` | set up models and keys |
-| M3 | **OpenRouter client**: streaming chat, model list, token and cost tracking, `arbit8r ask "<prompt>" --model cheap` | talk to any configured model from the terminal |
-| M4 | **TUI shell**: chat layout, input, streaming replies, `/models`, `/config`, `/cost`, `/help` | chat with chosen models inside the TUI |
+| M2 | **Config**: config file, model list, model sets, spending limits, keys from env or keychain, `arbit8r config check` | set up models, keys and limits |
+| M3 | **OpenRouter client + spend guard**: streaming chat, model list, cost estimates, limit checks, spend ledger, `arbit8r ask "<prompt>" --model cheap` | talk to any configured model from the terminal |
+| M4 | **TUI shell**: chat layout, input, streaming replies, spend in status line, `/models`, `/config`, `/cost`, `/limits`, `/help` | chat with chosen models inside the TUI |
 | M5 | **First model review**: criteria extraction, judge prompt, verdict parsing, aggregation, `/review` on a local diff | get a PASS/FAIL with findings in the TUI |
 | M6 | **PR mode**: `/pr`, fetch PR diff and body, post summary and inline review comments | have arbit8r comment on a GitHub PR |
 | M7 | **Docker test runner** (optional): run tests in a locked-down container, feed results to judges | judges back up their verdicts with test results |
 | M8 | **Headless + GitHub Action**: run on every PR in CI | automatic reviews on every PR |
 
-## 9. Open questions
+## 10. Open questions
 
 1. **Name**: the folder is `arbitr8r`, the project is `arbit8r`. This plan uses `arbit8r` for the repo, crates and binary.
 2. **Who posts PR comments**: your GitHub account (via `gh auth token`) to start, or a dedicated GitHub App or bot account later so comments are clearly from arbit8r?
