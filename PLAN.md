@@ -97,7 +97,7 @@ Slash commands (first set):
 
 | Command | Does |
 |---|---|
-| `/review [base]` | review the local diff against `base` (default: `main`) |
+| `/review [base]` | review the local diff against `base` (default: the repo's default branch, `master`) |
 | `/pr <number or url>` | load a GitHub PR as the change and description |
 | `/models` | pick which configured models act as judges for this session |
 | `/rule <name>` | set the scoring rule |
@@ -112,7 +112,7 @@ Anything that is not a slash command is a follow-up question, which goes to the 
 It also runs without the TUI, for scripts and CI:
 
 ```
-arbit8r review --base main --models default
+arbit8r review --base master --models default
 arbit8r pr 42 --post
 ```
 
@@ -215,7 +215,7 @@ Main dependencies (current stable versions at time of writing):
 
 ## 8. Ways of working
 
-- `main` is protected: no direct pushes, every change lands through a PR.
+- `master` is the default branch and is protected: no direct pushes, every change lands through a PR.
 - Branches are named `<type>/<short-topic>`, such as `feat/openrouter-client` or `docs/plan`.
 - Each PR is small, has a description saying what it does and how to try it, and passes CI before merge.
 - CI on GitHub Actions runs `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test` on every PR.
