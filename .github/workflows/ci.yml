@@ -49,10 +49,12 @@ jobs:
       - run: cargo test --workspace --all-targets --locked
       - run: cargo test --workspace --doc --locked
 
-  # Not part of "CI success": GitHub's macOS runners can queue for a long
-  # time, which would otherwise block merges. Failures still show on the PR.
+  # Not run on PRs: GitHub's hosted macOS runners are often out of capacity
+  # and cancel the job, which shows as a failed run. Runs after each merge to
+  # master, and on demand from the Actions tab.
   test-macos:
-    name: Test (macOS, informational)
+    name: Test (macOS)
+    if: github.event_name != 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
