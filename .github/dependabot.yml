@@ -13,6 +13,10 @@ updates:
     target-branch: master
     schedule:
       interval: weekly
+    ignore:
+      # Refs of dtolnay/rust-toolchain are Rust versions (e.g. @stable, @1.85),
+      # not action releases. Bumping @1.85 would silently drop the MSRV check.
+      - dependency-name: dtolnay/rust-toolchain
     groups:
       actions:
         patterns: ["*"]
