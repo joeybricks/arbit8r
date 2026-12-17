@@ -9,7 +9,13 @@ publish.workspace = true
 repository.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+arbit8r-config.workspace = true
 clap.workspace = true
+rpassword.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

@@ -1,0 +1,53 @@
+# arbit8r configuration
+#
+# This file is TOML (https://toml.io). Lines starting with # are comments.
+# A repo can override any of these settings with its own .arbit8r.toml.
+# Check it with: arbit8r config check
+
+# Where results go by default: "tui" (this terminal) or "pr" (GitHub PR comments).
+default_mode = "tui"
+
+# How judges' verdicts are combined:
+#   "unanimous" every judge must pass
+#   "majority"  more than half must pass
+#   "weighted"  passing judges' weights must reach weighted_threshold of the total
+#   "any"       at least one must pass
+scoring_rule = "unanimous"
+weighted_threshold = 0.5
+
+# Spending limits in US dollars. Remove a line to have no limit for it.
+[limits]
+per_review_usd = 0.50
+per_session_usd = 2.00
+daily_usd = 5.00
+monthly_usd = 20.00
+# What to do when a call would go over a limit: "block" or "ask".
+on_limit = "block"
+
+[openrouter]
+# The API key is read from this environment variable, or from your system
+# keychain (store it there with: arbit8r config set-key). Never put the key
+# itself in this file.
+api_key_env = "OPENROUTER_API_KEY"
+
+[github]
+token_env = "GITHUB_TOKEN"
+
+# The models you can use as judges. `id` is any model id from
+# https://openrouter.ai/models. `weight` only matters for the "weighted" rule.
+[[models]]
+name = "cheap"
+id = "deepseek/deepseek-chat"
+weight = 1.0
+max_output_tokens = 2000
+
+[[models]]
+name = "strong"
+id = "anthropic/claude-sonnet-5.5"
+weight = 2.0
+max_output_tokens = 4000
+
+# Named groups of models. `default` is used unless you pick another.
+[model_sets]
+default = ["cheap"]
+thorough = ["cheap", "strong"]

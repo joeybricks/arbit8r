@@ -11,7 +11,18 @@ publish = false
 repository = "https://github.com/joeybricks/arbit8r"
 
 [workspace.dependencies]
+# Internal crates
+arbit8r-config = { path = "crates/arbit8r-config" }
+
+# External crates
+anyhow = "1.0"
 clap = { version = "4.6", features = ["derive"] }
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "linux-native"] }
+rpassword = "7.5"
+serde = { version = "1.0", features = ["derive"] }
+tempfile = "3.27"
+thiserror = "2.0"
+toml = "1.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
