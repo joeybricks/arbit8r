@@ -9,11 +9,17 @@ name: PR explainer
 #   CLAUDE_CODE_OAUTH_TOKEN  from `claude setup-token` (uses your Claude plan)
 #   ANTHROPIC_API_KEY        from console.anthropic.com (pay per use)
 #
-# Not part of "CI success", so it never blocks a merge.
+# Runs only after the CI workflow has passed on a PR, so no Claude usage is
+# spent on changes that do not build or pass tests. Not part of
+# "CI success", so it never blocks a merge.
+#
+# Note: workflow_run always uses this file as it is on the default branch,
+# so changes to it take effect once merged.
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr:
@@ -26,24 +32,29 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pr-explainer-${{ github.event.pull_request.number || inputs.pr }}
+  group: pr-explainer-${{ inputs.pr || github.event.workflow_run.pull_requests[0].number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   explain:
     name: Explain this PR
-    # Skip drafts, Dependabot and fork PRs (neither of the last two gets
-    # secrets, and fork code should never steer a job that holds them).
+    # Only for PR runs of CI that passed. Skip Dependabot and fork PRs:
+    # fork code should never steer a job that holds secrets. Drafts are
+    # skipped in the lookup step below.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.draft == false &&
-       github.actor != 'dependabot[bot]' &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.actor.login != 'dependabot[bot]' &&
+       github.event.workflow_run.pull_requests[0] != null)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+      PR_NUMBER: ${{ inputs.pr || github.event.workflow_run.pull_requests[0].number }}
+      # The commit CI passed on (empty for manual runs).
+      CI_SHA: ${{ github.event.workflow_run.head_sha }}
       MARKER: "<!-- arbit8r-pr-explainer -->"
       OUT_FILE: .pr-explainer.md
     steps:
@@ -64,23 +75,36 @@ jobs:
         if: steps.auth.outputs.ok == 'true'
         id: pr
         run: |
-          read -r sha fork < <(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --json headRefOid,isCrossRepository -q '"\(.headRefOid) \(.isCrossRepository)"')
+          read -r sha fork draft < <(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --json headRefOid,isCrossRepository,isDraft \
+            -q '"\(.headRefOid) \(.isCrossRepository) \(.isDraft)"')
           # Manual runs bypass the job's fork check, so repeat it here.
           if [ "$fork" = "true" ]; then
             echo "::error::PR #$PR_NUMBER comes from a fork; not running Claude on it with secrets available."
             exit 1
           fi
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
+            if [ "$draft" = "true" ]; then
+              echo "::notice::PR #$PR_NUMBER is a draft; skipping."
+              run=false
+            elif [ "$sha" != "$CI_SHA" ]; then
+              # The PR moved on since this CI run; the newer run will explain it.
+              echo "::notice::PR #$PR_NUMBER has newer commits than this CI run; skipping."
+              run=false
+            fi
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
-        if: steps.auth.outputs.ok == 'true'
+        if: steps.pr.outputs.run == 'true'
         with:
           ref: ${{ steps.pr.outputs.sha }}
           fetch-depth: 0
 
       - name: Ask Claude to explain the PR
-        if: steps.auth.outputs.ok == 'true'
+        if: steps.pr.outputs.run == 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -134,7 +158,7 @@ jobs:
             - Write for someone who knows the project but has not read this diff.
 
       - name: Post or update the explainer comment
-        if: steps.auth.outputs.ok == 'true'
+        if: steps.pr.outputs.run == 'true'
         env:
           SHA: ${{ steps.pr.outputs.sha }}
         run: |
