@@ -6,6 +6,17 @@ Status: early development. Nothing usable yet.
 
 Licensed under the [MIT licence](LICENSE).
 
+## Configuration
+
+```sh
+arbit8r config init      # write a starter ~/.config/arbit8r/config.toml
+arbit8r config check     # show the merged config and any problems
+arbit8r config set-key   # store your OpenRouter API key in the system keychain
+arbit8r config path      # show where config files are looked for
+```
+
+The config holds your models, named model sets, the scoring rule and spending limits. A repo can override any setting with its own `.arbit8r.toml`. API keys never go in the file: they come from `OPENROUTER_API_KEY` (or the variable named in the config) or the system keychain.
+
 ## Development
 
 Requires Rust 1.85 or newer.
