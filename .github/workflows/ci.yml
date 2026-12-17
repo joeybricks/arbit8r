@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, develop]
   workflow_dispatch:
 
 permissions:
@@ -51,7 +51,7 @@ jobs:
 
   # Not run on PRs: GitHub's hosted macOS runners are often out of capacity
   # and cancel the job, which shows as a failed run. Runs after each merge to
-  # master, and on demand from the Actions tab.
+  # develop or master, and on demand from the Actions tab.
   test-macos:
     name: Test (macOS)
     if: github.event_name != 'pull_request'
