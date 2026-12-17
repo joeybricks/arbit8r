@@ -64,7 +64,14 @@ jobs:
         if: steps.auth.outputs.ok == 'true'
         id: pr
         run: |
-          echo "sha=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid -q .headRefOid)" >> "$GITHUB_OUTPUT"
+          read -r sha fork < <(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --json headRefOid,isCrossRepository -q '"\(.headRefOid) \(.isCrossRepository)"')
+          # Manual runs bypass the job's fork check, so repeat it here.
+          if [ "$fork" = "true" ]; then
+            echo "::error::PR #$PR_NUMBER comes from a fork; not running Claude on it with secrets available."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         if: steps.auth.outputs.ok == 'true'
@@ -81,7 +88,7 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_args: |
             --model claude-opus-5-5
-            --max-turns 25
+            --max-turns 40
             --allowedTools "Read,Glob,Grep,Write,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
           prompt: |
             You are explaining pull request #${{ env.PR_NUMBER }} in ${{ github.repository }}
