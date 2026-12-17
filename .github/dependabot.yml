@@ -2,7 +2,7 @@ version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
-    target-branch: master
+    target-branch: develop
     schedule:
       interval: weekly
     groups:
@@ -10,9 +10,13 @@ updates:
         patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
-    target-branch: master
+    target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # Refs of dtolnay/rust-toolchain are Rust versions (e.g. @stable, @1.85),
+      # not action releases. Bumping @1.85 would silently drop the MSRV check.
+      - dependency-name: dtolnay/rust-toolchain
     groups:
       actions:
         patterns: ["*"]
