@@ -32,11 +32,13 @@ concurrency:
 jobs:
   explain:
     name: Explain this PR
-    # Skip drafts, and Dependabot (it gets no secrets).
+    # Skip drafts, Dependabot and fork PRs (neither of the last two gets
+    # secrets, and fork code should never steer a job that holds them).
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.draft == false &&
-       github.actor != 'dependabot[bot]')
+       github.actor != 'dependabot[bot]' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
