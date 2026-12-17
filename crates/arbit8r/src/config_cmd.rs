@@ -227,9 +227,9 @@ mod tests {
     fn init_refuses_to_overwrite_without_force() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("nested/config.toml");
-        init(&path, false).unwrap();
+        assert!(init(&path, false).is_ok());
         assert!(init(&path, false).is_err());
-        init(&path, true).unwrap();
+        assert!(init(&path, true).is_ok());
         assert_eq!(fs::read_to_string(&path).unwrap(), STARTER_CONFIG);
     }
 }
