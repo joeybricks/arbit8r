@@ -15,7 +15,7 @@ arbit8r config set-key   # store your OpenRouter API key in the system keychain
 arbit8r config path      # show where config files are looked for
 ```
 
-The config holds your models, named model sets, the scoring rule and spending limits. A repo can override any setting with its own `.arbit8r.toml`. API keys never go in the file: they come from `OPENROUTER_API_KEY` (or the variable named in the config) or the system keychain.
+The config holds your models, named model sets, the scoring rule and spending limits. A repo can override settings with its own `.arbit8r.toml`: tables merge key by key, while lists such as `[[models]]` replace the global list. For safety, a repo file can only lower spending limits (never raise them or switch `on_limit` to `"ask"`) and cannot set `[openrouter]` or `[github]`. API keys never go in the file: they come from `OPENROUTER_API_KEY` (or the variable named in the config) or the system keychain.
 
 ## Development
 

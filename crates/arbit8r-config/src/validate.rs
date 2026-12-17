@@ -132,23 +132,21 @@ pub fn validate(config: &Config) -> Vec<Issue> {
     {
         warn("no spending limits set; consider at least limits.daily_usd".into());
     }
-    for (small, small_name, big, big_name) in [
-        (
-            l.per_review_usd,
-            "per_review_usd",
-            l.per_session_usd,
-            "per_session_usd",
-        ),
-        (
-            l.per_session_usd,
-            "per_session_usd",
-            l.daily_usd,
-            "daily_usd",
-        ),
-        (l.daily_usd, "daily_usd", l.monthly_usd, "monthly_usd"),
-    ] {
-        match (small, big) {
-            (Some(s), Some(b)) if s > b => warn(format!(
+    // Each limit covers a wider span than the one before it, so a narrower
+    // limit set higher than any wider one can never be reached.
+    let ordered = [
+        ("per_review_usd", l.per_review_usd),
+        ("per_session_usd", l.per_session_usd),
+        ("daily_usd", l.daily_usd),
+        ("monthly_usd", l.monthly_usd),
+    ];
+    for (i, (small_name, small)) in ordered.iter().enumerate() {
+        // Compare against the nearest wider limit that is set.
+        let wider = ordered[i + 1..]
+            .iter()
+            .find_map(|(name, v)| v.map(|v| (*name, v)));
+        match (small, wider) {
+            (Some(s), Some((big_name, b))) if *s > b => warn(format!(
                 "limits.{small_name} ({s}) is larger than limits.{big_name} ({b}), so it never applies"
             )),
             _ => {}
@@ -232,6 +230,16 @@ mod tests {
             "error: limits.monthly_usd is -1; it must be 0 or more"
         );
         assert!(m.iter().any(|s| s.contains("never applies")));
+    }
+
+    #[test]
+    fn limit_order_skips_unset_limits() {
+        let m = messages("[limits]\nper_review_usd = 10.0\ndaily_usd = 5.0\n");
+        assert!(
+            m.iter()
+                .any(|s| s.contains("per_review_usd (10) is larger than limits.daily_usd (5)")),
+            "{m:?}"
+        );
     }
 
     #[test]

@@ -42,6 +42,15 @@ pub enum ConfigError {
         source: toml::de::Error,
     },
 
+    /// A repo `.arbit8r.toml` tried to set something only the global
+    /// config may set.
+    #[error("{key} is not allowed in {path}: {reason}")]
+    RepoNotAllowed {
+        path: PathBuf,
+        key: String,
+        reason: String,
+    },
+
     /// The system keychain refused or failed.
     #[error("system keychain error: {0}")]
     Keychain(#[source] keyring::Error),

@@ -31,17 +31,19 @@ pub enum ConfigCommand {
 }
 
 pub fn run(cmd: ConfigCommand, config_override: Option<PathBuf>) -> Result<ExitCode> {
-    let global = match config_override {
-        Some(p) => p,
+    // Only the commands that need the config file work out its path, so the
+    // keychain commands still work without a home directory.
+    let global = || match &config_override {
+        Some(p) => Ok(p.clone()),
         None => arbit8r_config::global_config_path()
-            .context("could not work out your home directory; pass --config <FILE>")?,
+            .context("could not work out your home directory; pass --config <FILE>"),
     };
     match cmd {
-        ConfigCommand::Init { force } => init(&global, force),
-        ConfigCommand::Check => check(&global),
+        ConfigCommand::Init { force } => init(&global()?, force),
+        ConfigCommand::Check => check(&global()?),
         ConfigCommand::Path => {
             let cwd = std::env::current_dir()?;
-            println!("global: {}", global.display());
+            println!("global: {}", global()?.display());
             match arbit8r_config::find_repo_config(&cwd) {
                 Some(p) => println!("repo:   {}", p.display()),
                 None => println!(
