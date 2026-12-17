@@ -102,8 +102,10 @@ jobs:
             sentences, then the files involved as links.
 
             ## Where to look
-            The 3 to 6 places most worth reading, most important first. Each item is a
-            link to the exact lines plus one sentence on what to check there.
+            The places most worth reading, most important first. Each item is a link
+            to the exact lines plus one sentence on what to check there. A small PR
+            may need two or three; a big or influential one should list every place
+            that matters, so nothing important is missed.
 
             ## Risks and things to check
             Anything that could break, surprise, or deserves a second look: behaviour
@@ -118,8 +120,10 @@ jobs:
               the right commit:
               https://github.com/${{ github.repository }}/blob/${{ steps.pr.outputs.sha }}/PATH#L10-L20
             - Use line numbers from the checked-out files, not from the diff hunks.
-            - Keep it short and skimmable on a phone: under about 400 words, short
-              bullets, no tables, no long code blocks (a few lines at most).
+            - Be concise and skimmable on a phone: short bullets, no tables, no long
+              code blocks (a few lines at most). There is no length limit: scale the
+              explanation to the size and impact of the PR. Completeness on big or
+              influential changes matters more than brevity.
             - Write for someone who knows the project but has not read this diff.
 
       - name: Post or update the explainer comment
